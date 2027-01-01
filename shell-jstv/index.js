@@ -756,11 +756,8 @@ var dot=i.error?'err':i.enabled?'':'off';
 return '<div class="mgrow"><span class="mgavatar" style="background:'+avatarColor(i.name)+'">'+esc((i.name||'?').slice(0,1))+'<span class="stdot '+dot+'"></span></span><span class="mgname">'+esc(i.name)+(i.error?'<div class="srcerr">'+esc(i.error)+'</div>':'')+'</span>'+
 '<button type="button" class="srcpill '+(i.sourceGroup===2?'g2':'g1')+'" data-act="source-group" data-id="'+esc(i.id)+'">'+esc(sourceGroupNamesUi[i.sourceGroup===2?1:0])+'</button>'+
 '<button type="button" class="dotmenu" data-menu="'+esc(i.id)+'" aria-label="\u64CD\u4F5C\u83DC\u5355">\xB7\xB7\xB7</button></div>'+edit;}
-var html=[1,2].map(function(g){
-var items=imports.filter(function(i){return (i.sourceGroup===2?2:1)===g;});
-var head='<div class="secthead" id="srcsect-'+g+'"><span class="sectname">'+esc(sourceGroupNamesUi[g-1])+'</span>'+'</div>';
-return head+(items.map(row).join('')||'<p style="color:var(--sub);padding:6px 0 12px;margin:0">\u6682\u65E0\u6E90</p>');
-}).join('');
+var viewItems=imports.filter(function(i){return (i.sourceGroup===2?2:1)===viewSourceGroupUi;});
+var html=viewItems.map(row).join('')||'<p style="color:var(--sub);padding:6px 0 12px;margin:0">\u672C\u7EC4\u6682\u65E0\u6E90</p>';
 document.getElementById('list').innerHTML=imports.length?html:'<p style="color:var(--sub)">\u6682\u65E0\u5BFC\u5165</p>';}
 function toggleRename(){var b=document.getElementById('renamebox');if(b)b.style.display=b.style.display==='none'?'block':'none';}
 function openActionMenu(id){var imp=importList.filter(function(i){return i.id===id;})[0];if(!imp)return;
@@ -880,7 +877,7 @@ async function importDb(){try{var v=JSON.parse(document.getElementById('dbtext')
 var clearArmed=false;async function clearDb(){if(!clearArmed){clearArmed=true;msg('\u518D\u70B9\u4E00\u6B21\u300C\u6E05\u7A7A\u5168\u90E8\u5BFC\u5165\u300D\u786E\u8BA4');setTimeout(function(){clearArmed=false;},4000);return;}clearArmed=false;var r=await api('/api/clear',{});refresh();msg(r.ok?'\u5DF2\u6E05\u7A7A':'\u5931\u8D25\uFF1A'+r.error,r.ok);}
 var viewSiteGroupUi=1,viewSourceGroupUi=1,viewSourceInit=false;
 var siteList=[],sourceGroupNamesUi=['\u9ED8\u8BA4\u6E90\u5206\u7EC4','\u6E90\u5206\u7EC42'],currentSourceGroupUi=1,siteGroupNamesUi=['\u9ED8\u8BA4\u5206\u7EC4','\u5206\u7EC42'],currentSiteGroupUi=1,siteFilter=0;
-function setViewSourceGroup(g){viewSourceGroupUi=g;renderMerged(importList);var el=document.getElementById('srcsect-'+g);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+function setViewSourceGroup(g){viewSourceGroupUi=g;renderMerged(importList);}
 async function switchSourceGroup(g){if(currentSourceGroupUi===g){refresh();return;}var r=await api('/api/group',{currentSourceGroup:g});if(r&&r.ok){currentSourceGroupUi=r.currentSourceGroup;sourceGroupNamesUi=r.sourceGroupNames;homeSrcCounts=r.sourceGroupCounts;renderHomeGroupSeg();refresh();msg('\u5DF2\u5207\u6362\u5230'+sourceGroupNamesUi[g-1]+'\uFF0C\u56DE JSTV \u5237\u65B0\u6E90\u751F\u6548',true);}else msg('\u5207\u6362\u5931\u8D25');}
 async function saveSourceGroupNames(){var n1=document.getElementById('source-group-name-1').value.trim(),n2=document.getElementById('source-group-name-2').value.trim();
 var r=await api('/api/group',{sourceGroupNames:[n1,n2]});if(r&&r.ok){sourceGroupNamesUi=r.sourceGroupNames;renderHomeGroupSeg();var rb=document.getElementById('renamebox');if(rb)rb.style.display='none';refresh();msg('\u7EC4\u540D\u5DF2\u4FDD\u5B58',true);}else msg('\u4FDD\u5B58\u7EC4\u540D\u5931\u8D25');}
