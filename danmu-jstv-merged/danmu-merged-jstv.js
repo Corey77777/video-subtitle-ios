@@ -3855,14 +3855,44 @@ if (target !== 16777215) { f[2] = String(target); c.p = f.join(","); }
 out.forEach(function (c, i) { c.cid = i + 1; delete c.like; });
 return out;
 }
+
+// 搜索后集列表倒序（先生 2027-01-02 定）：最后一集排第一、往第一集倒排，
+// 播放器默认选中第一项即最新集。只改展示顺序，不改 episodeId/episodeNumber，
+// 不影响 match 按集号匹配（match 不走 emitSearch/bangumi 展示路径）。
+function episodeSortKey(ep, idx) {
+var n = parseInt(ep && ep.episodeNumber, 10);
+if (n > 0) return n;
+n = extractEpisodeNumberFromTitle(ep && ep.episodeTitle);
+if (n) return n;
+n = extractOrdinalNumberFromTitle(ep && ep.episodeTitle);
+if (n) return n;
+return null;
+}
+function sortEpisodesDesc(eps) {
+if (!Array.isArray(eps) || eps.length < 2) return eps;
+return eps.map(function (ep, i) { return { ep: ep, i: i, k: episodeSortKey(ep, i) }; })
+.sort(function (x, y) {
+if (x.k === null && y.k === null) return y.i - x.i;
+if (x.k === null) return 1;
+if (y.k === null) return -1;
+return (y.k - x.k) || (y.i - x.i);
+})
+.map(function (x) { return x.ep; });
+}
 function emitSearch(animes, sourceName, light) {
 console.log("[本地弹幕] 搜索(" + sourceName + ")命中 " + animes.length + " 条");
 rememberSearchRegistry(animes);
 var out = animes.map(function (a) {
-if (!a.__local) return a;
+if (!a.__local) {
+if (light || !a.episodes || a.episodes.length < 2) return a;
+var rc = {};
+for (var rk in a) rc[rk] = a[rk];
+rc.episodes = sortEpisodesDesc(a.episodes);
+return rc;
+}
 var c = {};
 for (var k in a) { if (k !== "__local" && k !== "cleanTitle") c[k] = a[k]; }
-if (!light) return c;
+if (!light) { c.episodes = sortEpisodesDesc(c.episodes || []); return c; }
 return {
 animeId: c.animeId, bangumiId: String(c.animeId), animeTitle: c.animeTitle,
 aliases: c.aliases || [], type: c.type, typeDescription: c.typeDescription,
@@ -4591,13 +4621,14 @@ animeId: aid, bangumiId: mBangumi[1], animeTitle: entry.animeTitle,
 imageUrl: entry.imageUrl || "", isOnAir: true, airDay: 1, isFavorited: false, rating: 0,
 type: entry.type, typeDescription: entry.typeDescription,
 seasons: [{ id: "season-" + aid, airDate: "", name: "Season 1", episodeCount: entry.episodes.length }],
-episodes: entry.episodes.map(function (ep, i) {
-return { seasonId: "season-" + aid, episodeId: ep.episodeId, episodeTitle: ep.episodeTitle, episodeNumber: String(i + 1), airDate: "", url: ep.url || "" };
-})
+episodes: sortEpisodesDesc(entry.episodes.map(function (ep, i) {
+return { seasonId: "season-" + aid, episodeId: ep.episodeId, episodeTitle: ep.episodeTitle, episodeNumber: String(parseInt(ep.episodeNumber, 10) > 0 ? parseInt(ep.episodeNumber, 10) : (i + 1)), airDate: "", url: ep.url || "" };
+}))
 }
 });
 } else if (reqIsVirtual) {
 serverGetJson(rest).then(function (j) {
+if (j && j.bangumi && j.bangumi.episodes) j.bangumi.episodes = sortEpisodesDesc(j.bangumi.episodes);
 if (j && (j.bangumi || j.success)) doneJSON(j);
 else doneJSON({ errorCode: 0, success: false, errorMessage: "not found", bangumi: null });
 });
